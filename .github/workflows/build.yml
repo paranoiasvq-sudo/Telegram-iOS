@@ -48,6 +48,7 @@ jobs:
           cp build-system/fake-codesigning/certs/* build-input/verification-codesigning/certs/
           python3 build-system/Make/Make.py \
             generate-verification-profiles \
+            --configurationPath=build-input/compile-check.json \
             --codesigningInformationPath=build-system/fake-codesigning \
             --destination=build-input/verification-codesigning/profiles \
             --certsPath=build-system/fake-codesigning/certs
