@@ -85,105 +85,13 @@ jobs:
           mkdir -p build/artifacts
           test -s bazel-bin/Telegram/Telegram.ipa
           cp -L bazel-bin/Telegram/Telegram.ipa build/artifacts/PrivatGram-for-Sideloadly.ipa
-          unzip -t build/artifacts/compile-check.ipa > /dev/null
+          unzip -t build/artifacts/PrivatGram-for-Sideloadly.ipa > /dev/null
           echo 'IPA is ready for re-signing and installation with Sideloadly.' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload PrivatGram IPA
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: PrivatGram-for-Sideloadly
-          path: build/artifacts/compile-check.ipa
-          if-no-files-found: error
-          retention-days: 1
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        with:
-          name: ios-build-log
-          path: /Users/runner/work/_temp/telegram-build.log
-          if-no-files-found: ignore
-          retention-days: 1
-name: Build iOS IPA (compile check)
-
-on:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-concurrency:
-  group: ios-compile-check
-  cancel-in-progress: false
-
-jobs:
-  build:
-    runs-on: xcode-27
-    timeout-minutes: 330
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
-    steps:
-      - name: Checkout source and submodules
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          submodules: recursive
-          fetch-depth: 1
-          persist-credentials: false
-      - name: Prepare compile-only configuration
-        shell: bash
-        run: |
-          set -euo pipefail
-          xcodebuild -version
-          df -h "$GITHUB_WORKSPACE"
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          config = json.loads(Path('build-system/appstore-configuration.json').read_text())
-          config.update(api_id='1', api_hash='00000000000000000000000000000000', is_internal_build='true', is_appstore_build='false', enable_siri=False, enable_icloud=False)
-          Path('build-input').mkdir(exist_ok=True)
-          Path('build-input/compile-check.json').write_text(json.dumps(config))
-          with Path('.bazelrc').open('a') as rc:
-              rc.write('\nbuild --jobs=2\nbuild --//Telegram:disableExtensions\n')
-          PY
-          echo 'Compile check only: placeholder Telegram API credentials; not a usable client.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Refresh verification signing profiles
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p build-input/verification-codesigning/certs
-          cp build-system/fake-codesigning/certs/* build-input/verification-codesigning/certs/
-          python3 build-system/Make/Make.py \
-            generate-verification-profiles \
-            --configurationPath=build-input/compile-check.json \
-            --codesigningInformationPath=build-system/fake-codesigning \
-            --destination=build-input/verification-codesigning/profiles \
-            --certsPath=build-system/fake-codesigning/certs
-
-      - name: Import upstream test signing certificates
-        run: python3 build-system/Make/ImportCertificates.py --path build-input/verification-codesigning/certs
-      - name: Build device IPA
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -u build-system/Make/Make.py \
-            --bazelUserRoot="$RUNNER_TEMP/telegram-bazel" \
-            build \
-            --configurationPath=build-input/compile-check.json \
-            --codesigningInformationPath=build-input/verification-codesigning \
-            --configuration=release_arm64 \
-            --buildNumber="$GITHUB_RUN_NUMBER" 2>&1 | tee "$RUNNER_TEMP/telegram-build.log"
-      - name: Collect IPA
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p build/artifacts
-          test -s bazel-bin/Telegram/Telegram.ipa
-          cp -L bazel-bin/Telegram/Telegram.ipa build/artifacts/compile-check.ipa
-          unzip -t build/artifacts/compile-check.ipa > /dev/null
-          echo 'IPA compiled. Requires personal signing and real API credentials before use.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload compile-check IPA
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        with:
-          name: ios-compile-check
-          path: build/artifacts/compile-check.ipa
+          path: build/artifacts/PrivatGram-for-Sideloadly.ipa
           if-no-files-found: error
           retention-days: 1
       - name: Upload build log
