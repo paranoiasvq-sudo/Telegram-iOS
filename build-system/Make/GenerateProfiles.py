@@ -7,6 +7,7 @@ import plistlib
 import argparse
 import subprocess
 import base64
+from datetime import datetime, timedelta, timezone
 
 from BuildEnvironment import run_executable_with_output, check_run_system
 
@@ -102,6 +103,18 @@ def process_provisioning_profile(source, destination, certificate_data, signing_
     parsed_plist_file = tempfile.mktemp()
     with open(parsed_plist_file, 'w+') as file:
         file.write(parsed_plist)
+
+    # Verification profiles are stored in the repository and can outlive their
+    # original expiration date. Refresh the validity window before re-signing
+    # so reproducibility builds keep working without replacing the fixtures.
+    creation_date = datetime.now(timezone.utc)
+    expiration_date = creation_date + timedelta(days=365)
+    run_executable_with_output('plutil', arguments=[
+        '-replace', 'CreationDate', '-date', creation_date.strftime('%Y-%m-%dT%H:%M:%SZ'), parsed_plist_file
+    ])
+    run_executable_with_output('plutil', arguments=[
+        '-replace', 'ExpirationDate', '-date', expiration_date.strftime('%Y-%m-%dT%H:%M:%SZ'), parsed_plist_file
+    ])
 
     # Remove all existing developer certificates
     while True:
