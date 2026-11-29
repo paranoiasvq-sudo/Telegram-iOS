@@ -40,8 +40,20 @@ jobs:
               rc.write('\nbuild --jobs=2\nbuild --//Telegram:disableExtensions\n')
           PY
           echo 'Compile check only: placeholder Telegram API credentials; not a usable client.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Refresh verification signing profiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build-input/verification-codesigning/certs
+          cp build-system/fake-codesigning/certs/* build-input/verification-codesigning/certs/
+          python3 build-system/Make/Make.py \
+            generate-verification-profiles \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --destination=build-input/verification-codesigning/profiles \
+            --certsPath=build-system/fake-codesigning/certs
+
       - name: Import upstream test signing certificates
-        run: python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+        run: python3 build-system/Make/ImportCertificates.py --path build-input/verification-codesigning/certs
       - name: Build device IPA
         shell: bash
         run: |
@@ -50,7 +62,7 @@ jobs:
             --bazelUserRoot="$RUNNER_TEMP/telegram-bazel" \
             build \
             --configurationPath=build-input/compile-check.json \
-            --codesigningInformationPath=build-system/fake-codesigning \
+            --codesigningInformationPath=build-input/verification-codesigning \
             --configuration=release_arm64 \
             --buildNumber="$GITHUB_RUN_NUMBER" 2>&1 | tee "$RUNNER_TEMP/telegram-build.log"
       - name: Collect IPA
